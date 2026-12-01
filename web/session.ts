@@ -1,7 +1,7 @@
 // Signing in, finding the robots, and polling status and map.
 
 import { api, devicePath } from "./api";
-import { $, busyBtn, errorMessage, esc, icon, toast } from "./dom";
+import { $, busyBtn, closest, errorMessage, esc, icon, toast } from "./dom";
 import { mapEmpty, setMap } from "./map/core";
 import { loadEstimates } from "./estimate";
 import { preload3D } from "./map/views";
@@ -31,7 +31,65 @@ export async function refreshAuth(): Promise<void> {
 
 // Python changes only take effect after a restart; say so instead of failing quietly.
 export function checkForUpdate(auth: Auth | null): void {
-  if (auth?.restart_needed && !S.updateDismissed) $("#update-banner").hidden = false;
+  if (!auth?.restart_needed || S.updateDismissed) return;
+  const banner = $("#update-banner");
+  if (!banner.hidden) return; // already showing (maybe mid-restart)
+  // Only the computer it runs on may restart it (the server checks too); elsewhere, say how.
+  const local = ["localhost", "127.0.0.1", "[::1]", "::1"].includes(location.hostname);
+  $("#update-restart").hidden = !local;
+  $("#update-manual").hidden = local;
+  banner.hidden = false;
+}
+
+// ---------- one-click restart ----------
+
+document.addEventListener("click", (e) => {
+  const btn = closest<HTMLButtonElement>(e.target, "#update-restart");
+  if (btn) void restartNow(btn);
+});
+
+async function restartNow(btn: HTMLButtonElement): Promise<void> {
+  const msg = $("#update-msg");
+  const before = msg.innerHTML;
+  busyBtn(btn, true);
+  msg.textContent = "Restarting…";
+  let boot: string | undefined;
+  try {
+    // Rebuilds the interface, answers, then starts the server again in place.
+    ({ boot } = await api<{ ok: boolean; boot?: string }>("/api/restart", { method: "POST" }));
+  } catch (e) {
+    msg.innerHTML = before;
+    busyBtn(btn, false);
+    toast(errorMessage(e), true);
+    return;
+  }
+  if (await serverBack(boot)) {
+    location.reload();
+    return;
+  }
+  msg.textContent = "The app didn't come back. Open start.command to start it again.";
+  btn.hidden = true;
+}
+
+/** Wait until the restarted server answers: a new boot id, or (without one) after it went away. */
+async function serverBack(oldBoot: string | undefined): Promise<boolean> {
+  const started = Date.now();
+  let wentAway = false;
+  while (Date.now() - started < 90_000) {
+    await new Promise((r) => setTimeout(r, 600));
+    try {
+      const res = await fetch("/api/auth", { cache: "no-store" });
+      if (!res.ok) {
+        wentAway = true;
+        continue;
+      }
+      const { boot } = (await res.json()) as { boot?: string };
+      if (oldBoot ? boot !== oldBoot : wentAway || Date.now() - started > 10_000) return true;
+    } catch {
+      wentAway = true; // down between the old process and the new one
+    }
+  }
+  return false;
 }
 
 function showLogin(): void {

@@ -10,6 +10,7 @@ import { estimateText, roomsArea } from "./estimate";
 import { loadSuspects, suspectTip } from "./suspects";
 import { doAction, passes } from "./panels";
 import { explainHtml } from "./assist";
+import { freshTools } from "./fxtools";
 import { S } from "./state";
 import type { Freshness, RoomFreshness } from "./types";
 
@@ -299,6 +300,7 @@ export function renderFreshPanel(): void {
 
   panel.innerHTML = `
     <div class="fresh-head"><h4>Freshness</h4>${due.length ? `<span class="due-badge">${icon("clock")}${due.length} due</span>` : ""}</div>
+    ${f.tracked ? freshTools() : ""}
     ${empty}
     <div class="fresh-rooms">${rooms.map(row).join("")}</div>
     ${go}

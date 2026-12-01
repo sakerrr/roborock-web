@@ -313,3 +313,122 @@ def register_ai_routes(app: FastAPI, get_controller: Callable[[str], Awaitable[A
         prompt = f"{ask}\n{json.dumps(what)}\n\nHome context:\n{json.dumps({'rooms': ctx['rooms'], 'status': ctx['status']})}"
         say = ask_claude(make_client(), EXPLAIN_SYSTEM, prompt, "medium")
         return {"say": say.strip()}
+
+
+# ---------- suggesting room names ----------
+
+NAMES_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "rooms": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {"id": {"type": "integer"}, "name": {"type": "string"}},
+                "required": ["id", "name"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    "required": ["rooms"],
+    "additionalProperties": False,
+}
+
+NAMES_SYSTEM = """You name the rooms of a home from a robot vacuum's floor map.
+For each room you get its id, floor area, the size of the box around it, how much of it is carpet,
+which rooms it touches and whether the robot's dock is in it. Some rooms already have a name.
+Return a short everyday name for every room without one ("Kitchen", "Living room", "Hallway",
+"Bedroom", "Bathroom", "Office", "Kids' room", "Toilet", "Laundry"…), in plain English, at most 3 words.
+Hints: hallways are long and narrow and touch many rooms; toilets and bathrooms are small and
+touch one room, usually a hallway; the biggest room is usually the living room; bedrooms often
+have carpet; the dock usually stands in a living room, kitchen or hallway.
+Don't reuse a name; number repeats ("Bedroom 2"). Keep the rooms that already have a name as they are."""
+
+
+def room_facts(m: dict[str, Any]) -> list[dict[str, Any]]:
+    """What the map says about each room, for guessing what it is: size, shape, carpet,
+    neighbours (through a wall up to 4 blocks thick) and whether the dock stands in it."""
+    import base64
+    import io
+
+    from PIL import Image
+
+    rooms = m.get("rooms") or []
+    ids = {int(r["id"]) for r in rooms}
+    blocks = dict.fromkeys(ids, 0)
+    carpet = dict.fromkeys(ids, 0)
+    near: dict[int, set[int]] = {rid: set() for rid in ids}
+    dock: int | None = None
+    src = m.get("mask") or ""
+    if src.startswith("data:") and ids:
+        mask = Image.open(io.BytesIO(base64.b64decode(src.split(",", 1)[1]))).convert("RGBA")
+        w, h = mask.size
+        data = mask.get_flattened_data() if hasattr(mask, "get_flattened_data") else mask.getdata()
+        px = list(data)
+        red = [p[0] if p[3] and p[0] in ids else 0 for p in px]
+        for i, p in enumerate(px):
+            if red[i]:
+                blocks[red[i]] += 1
+                carpet[red[i]] += p[2] == 1
+        for y in range(h):
+            for x in range(w):
+                a = red[y * w + x]
+                if not a:
+                    continue
+                for d in range(1, 5):
+                    for b in (red[y * w + x + d] if x + d < w else 0, red[(y + d) * w + x] if y + d < h else 0):
+                        if b and b != a:
+                            near[a].add(b)
+                            near[b].add(a)
+        ch = m.get("charger")
+        if ch:
+            scale = m.get("scale") or 4
+            cx, cy = int(ch["x"] // scale), int(ch["y"] // scale)
+            best = None
+            for y in range(max(0, cy - 12), min(h, cy + 13)):
+                for x in range(max(0, cx - 12), min(w, cx + 13)):
+                    if (rid := red[y * w + x]) and (best is None or (x - cx) ** 2 + (y - cy) ** 2 < best[0]):
+                        best = ((x - cx) ** 2 + (y - cy) ** 2, rid)
+            dock = best[1] if best else None
+    out = []
+    for r in rooms:
+        rid = int(r["id"])
+        default = r.get("name") == f"Room {rid}" or not r.get("name")
+        out.append({
+            "id": rid,
+            "name": None if default else r.get("name"),
+            "area_m2": r.get("area"),
+            "box_m": [r.get("w"), r.get("h")],
+            "carpet_share": round(carpet[rid] / blocks[rid], 2) if blocks.get(rid) else 0,
+            "touches": sorted(near.get(rid, ())),
+            "dock_here": dock == rid,
+        })
+    return out
+
+
+def register_name_rooms(app: FastAPI, get_controller: Callable[[str], Awaitable[Any]]) -> None:
+    import asyncio
+
+    @app.post("/api/devices/{duid}/ai/name-rooms")
+    async def ai_name_rooms(duid: str):
+        c = await get_controller(duid)
+        m = await c.map()
+        if not m.get("available") or not m.get("rooms"):
+            raise HTTPException(409, "There's no map yet. Let the robot finish a full clean first.")
+        facts = await asyncio.to_thread(room_facts, m)
+        client = make_client()
+        prompt = f"Rooms:\n{json.dumps(facts)}\n\nSuggest names for the rooms that don't have one."
+        raw = await asyncio.to_thread(ask_claude, client, NAMES_SYSTEM, prompt, "low", NAMES_SCHEMA)
+        try:
+            data = json.loads(raw)
+        except ValueError:
+            raise HTTPException(502, "Claude's answer didn't make sense. Try again.") from None
+        ids = {f["id"] for f in facts}
+        names: dict[int, str] = {}
+        for item in data.get("rooms") or [] if isinstance(data, dict) else []:
+            if not isinstance(item, dict) or not isinstance(item.get("id"), int) or item["id"] not in ids:
+                continue
+            name = " ".join(str(item.get("name") or "").split())[:30]
+            if name and item["id"] not in names:
+                names[item["id"]] = name
+        return {"names": [{"id": rid, "name": n} for rid, n in names.items()]}

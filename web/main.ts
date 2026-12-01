@@ -18,6 +18,7 @@ import { loadSettings, setChoice } from "./settings";
 import { S, type EditTool, type ViewMode } from "./state";
 import "./theme";
 import { initAssist } from "./assist";
+import "./extras"; // Cleaning Wrapped, the Freshness replay, the What's new tour, naming rooms
 
 initAssist();
 

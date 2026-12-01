@@ -111,6 +111,7 @@ export function renderSettings(): void {
     if (sm.last) {
       hist += `<dl class="kv"><dt>Last clean</dt><dd>${fmtWhen(sm.last.begin)}</dd><dt>Duration</dt><dd>${fmtDuration(sm.last.duration)}</dd><dt>Area</dt><dd>${fmtArea(sm.last.area)}</dd><dt>Finished</dt><dd>${sm.last.complete ? "Yes" : "No"}</dd></dl>`;
     }
+    hist += `<button class="btn-soft fx-wrapped-btn" data-fx="wrapped" data-days="30">${icon("spark")}Cleaning Wrapped</button>`; // web/wrapped.ts
     cards.push(`<div class="card"><div class="card-head"><h3 class="card-title">${icon("history")}History</h3></div>${hist}</div>`);
   }
 
@@ -138,6 +139,7 @@ export function renderSettings(): void {
     </dl>
     <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap">
       <button class="btn-soft" data-act="refresh-settings">Refresh</button>
+      <button class="btn-soft" data-fx="tour">${icon("spark")}What's new</button>
       ${S.auth?.demo ? "" : `<button class="btn-soft danger" data-act="logout">${icon("logout")}Sign out</button>`}
     </div></div>`);
 

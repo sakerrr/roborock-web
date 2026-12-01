@@ -109,6 +109,13 @@ The phone app tells you what the robot is doing now. Freshness tells you what it
 
 The app records each run the robot finishes **while the app is running**, with its path. It also fills in older runs from the robot's own list of recent cleans. Those don't come with a path, so they're listed but don't colour the map. A run counts as cleaning a room once it covered half of its floor. History stays on your computer in `data/history-<robot>.json` and keeps the last 120 days.
 
+### Your month, and replay
+
+- **Your month** (in the Freshness panel, or Settings → History) opens a recap of your cleaning: m² cleaned and how many times that is your home, runs, hours, the longest run and fastest pace, the busiest day, the most-cleaned and most-neglected rooms, mopping, your streak and your best candy score. Switch between the last week, month and all time.
+- **Replay** plays the last 30 days on the map, day by day, each day's cleaned floor painted in the rooms' colours. Scrub to any day.
+
+New here? **What's new** in Settings → About walks you through the highlights. While rooms still have numbers for names ("Room 16"), a card above the map offers to name them, and suggests names if the AI assistant is set up.
+
 ## Suspects
 
 A laundry basket, a bag, a chair pulled out: things that stand on the floor for a few days get in the robot's way. Suspects finds them in the same history Freshness uses, from spots the robot reaches on most runs like it but missed, as the same hole, on several runs in a row.

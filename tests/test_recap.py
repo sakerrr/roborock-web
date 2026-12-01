@@ -101,7 +101,7 @@ def test_timelapse_frames(home):
 
 
 def test_routes():
-    with TestClient(demo_app()) as app:
+    with TestClient(demo_app(), base_url="http://localhost") as app:
         duid = app.get("/api/devices").json()[0]["duid"]
         r = app.get(f"/api/devices/{duid}/recap", params={"days": 7}).json()
         assert r["available"] and r["days"] == 7 and r["runs"] > 0
@@ -130,7 +130,7 @@ def fake_client(text, stop="end_turn", calls=None):
 def app(tmp_path, monkeypatch):
     monkeypatch.setattr(ai, "KEY_FILE", tmp_path / "anthropic.json")
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-    with TestClient(demo_app()) as c:
+    with TestClient(demo_app(), base_url="http://localhost") as c:
         yield c
 
 

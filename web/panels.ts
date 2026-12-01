@@ -380,7 +380,8 @@ export function renderMode(): void {
     if (cur === "custom") html += `<div class="note">Uses the per-room settings you set up in the Roborock app.</div>`;
     html += `</div>`;
   }
-  if (showFan) html += seg(m.fan_options, fan, "fan", "Suction", "fan", ["off", "gentle"]);
+  // Max+ is a vacuum-only suction: with the mop on, the robot doesn't offer it.
+  if (showFan) html += seg(m.fan_options, fan, "fan", "Suction", "fan", ["off", "gentle", ...(cur === "vacuum" ? [] : ["max_plus"])]);
   if (showWater) html += seg(m.water_options, water, "water", "Water flow", "drop", ["off"]);
   if (showRoute) {
     const mopOnly = cur === "mop";

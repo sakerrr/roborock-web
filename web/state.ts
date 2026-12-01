@@ -32,6 +32,7 @@ export interface Layers {
   carpets: boolean;
   obstacles: boolean;
   restrictions: boolean;
+  candy: boolean; // candy mode: the robot eats candies on the map
 }
 
 export interface Pending {
@@ -86,7 +87,7 @@ function savedViewMode(): ViewMode {
 }
 
 function savedLayers(): Layers {
-  const all: Layers = { path: true, carpets: true, obstacles: true, restrictions: true };
+  const all: Layers = { path: true, carpets: true, obstacles: true, restrictions: true, candy: false };
   try {
     return { ...all, ...(JSON.parse(localStorage.getItem("layers") || "{}") as Partial<Layers>) };
   } catch {

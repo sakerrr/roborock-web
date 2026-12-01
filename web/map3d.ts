@@ -156,7 +156,7 @@ export class Map3D {
   private raf = 0;
   private labels: (Label3D & { pos: THREE.Vector3 })[] = [];
   private markers: THREE.Vector3[] = [];
-  private layers: Layers = { path: true, carpets: true, obstacles: true, restrictions: true };
+  private layers: Layers = { path: true, carpets: true, obstacles: true, restrictions: true, candy: false };
 
   private readonly renderer: THREE.WebGLRenderer;
   private readonly labelsEl: HTMLDivElement;

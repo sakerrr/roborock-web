@@ -91,6 +91,7 @@ Every view shows what the robot reports with its map. Use the **Layers** button 
 - **Carpets**: hatched on the flat maps, slightly raised rugs in 3D.
 - **Obstacles it spotted**: cables, shoes, clothes, pet waste, pets and more. Hover for what it was; if the robot took a photo, it's in the Roborock app.
 - **Walls & zones**: invisible walls, no-go, no-mop and no-carpet zones.
+- **Candy mode**: a game layer. Candies are scattered over every room and the robot eats each one its path rolls over: 10 points a candy, 50 a lollipop, 200 for clearing a room, with a best score per map. Every new clean starts a fresh round.
 
 While it cleans a zone, the zone is outlined. When you send it to a spot, its target and planned route show up too.
 

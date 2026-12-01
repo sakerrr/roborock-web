@@ -2,11 +2,12 @@
 // where it mopped), carpets, obstacles the robot spotted, no-carpet zones, the
 // zone being cleaned and the go-to target. The Layers menu switches them on and off.
 
-import { $, $$, closest, cssVar, esc, icon, pct } from "../dom";
+import { $, $$, closest, cssVar, esc, icon, pct, toast } from "../dom";
 import { S, type Layers } from "../state";
 import type { Obstacle, ObstacleKind, Polyline } from "../types";
 import { inner, mapImg } from "./elements";
 import { planImage, sync3D } from "./views";
+import { renderCandy } from "./candy";
 
 const infoSvg = $<SVGSVGElement>("#map-info");
 const thingsEl = $("#map-things");
@@ -84,6 +85,7 @@ export function renderThings(): void {
 
   carpetsImg.src = carpetImage() || "data:,";
   applyLayers();
+  renderCandy();
 }
 
 /** Show or hide layers without redrawing them. */
@@ -108,6 +110,10 @@ function setLayer(key: keyof Layers, on: boolean): void {
   applyLayers();
   // The plan bakes its carpet hatching into the drawing; the 3D view has its own layers.
   if (key === "carpets" && S.map && S.viewMode === "plan") mapImg.src = planImage();
+  if (key === "candy") {
+    renderCandy();
+    if (on) toast("Candy mode on: the robot eats every candy it rolls over");
+  }
   sync3D(true);
 }
 

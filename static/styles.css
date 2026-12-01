@@ -1030,3 +1030,33 @@ input[type="time"], .field { width: 100%; height: 40px; margin-top: 4px; padding
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 }
+
+/* ---------- candy mode ---------- */
+
+.map-candy { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; display: none; }
+.map-candy.on { display: block; }
+.map-candy .candy { transform-box: fill-box; transform-origin: center; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.35)); }
+.map-candy .candy .wrap { opacity: 0.85; }
+.map-candy .candy .body { stroke: rgba(0, 0, 0, 0.22); stroke-width: 0.8; }
+.map-candy .candy .stick { stroke: #f4f1ea; stroke-linecap: round; }
+.map-candy .candy .swirl { fill: none; stroke: rgba(255, 255, 255, 0.75); }
+.map-candy .lolly { animation: lolly-glint 2.4s ease-in-out infinite; }
+.map-candy .gone { display: none; }
+.map-candy .pop { animation: candy-pop 0.45s cubic-bezier(0.3, 1.6, 0.6, 1) forwards; }
+.map-candy .plus { fill: #fff; font-family: var(--font-map); font-weight: 800; text-anchor: middle; paint-order: stroke; stroke: rgba(0, 0, 0, 0.55); stroke-width: 3px; animation: candy-plus 0.9s ease-out forwards; }
+@keyframes candy-pop { 0% { transform: scale(1); } 35% { transform: scale(1.7) rotate(25deg); } 100% { transform: scale(0) rotate(90deg); opacity: 0; } }
+@keyframes candy-plus { 0% { opacity: 0; transform: translateY(0); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-22px); } }
+@keyframes lolly-glint { 0%, 100% { filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.35)); } 50% { filter: drop-shadow(0 0 5px rgba(255, 230, 120, 0.9)); } }
+#robot-marker.munch .robot { animation: candy-munch 0.55s ease-out; }
+@keyframes candy-munch { 0% { scale: 1; } 30% { scale: 1.22; } 60% { scale: 0.92; } 100% { scale: 1; } }
+
+.candy-hud { position: absolute; left: 12px; top: 12px; z-index: 5; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px 6px 8px; border-radius: 999px; background: var(--card); border: 1px solid var(--card-border); box-shadow: var(--shadow-float); font-family: var(--font-map); font-size: 13px; font-variant-numeric: tabular-nums; pointer-events: none; }
+.candy-hud b { font-weight: 800; }
+.candy-hud .of { color: var(--muted); font-size: 12px; }
+.candy-hud .sep { width: 1px; height: 14px; background: var(--line); margin: 0 4px; }
+.candy-ic { width: 22px; height: 14px; flex: none; background: radial-gradient(ellipse 40% 50% at 50% 50%, #ff5fa2 98%, transparent 100%), conic-gradient(from 90deg at 0 50%, transparent 0 60deg, #ff9cc8 60deg 120deg, transparent 120deg) 0 0 / 50% 100% no-repeat, conic-gradient(from -90deg at 100% 50%, transparent 0 60deg, #ff9cc8 60deg 120deg, transparent 120deg) 100% 0 / 50% 100% no-repeat; }
+.layers-pop .sw.candy { background: radial-gradient(circle at 50% 50%, #ff5fa2 0 4px, transparent 4.5px), radial-gradient(circle at 20% 50%, #ffb020 0 2px, transparent 2.5px), radial-gradient(circle at 80% 50%, #3ddc97 0 2px, transparent 2.5px), var(--surface); }
+@media (prefers-reduced-motion: reduce) {
+  .map-candy .lolly, .map-candy .plus, #robot-marker.munch .robot { animation: none; }
+  .map-candy .pop { animation: none; display: none; }
+}

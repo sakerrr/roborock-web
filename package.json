@@ -5,8 +5,8 @@
   "description": "Local web app for controlling a Roborock vacuum (UI sources)",
   "type": "module",
   "scripts": {
-    "build": "node -e \"require('fs').rmSync('static/dist',{recursive:true,force:true})\" && esbuild web/main.ts --bundle --splitting --format=esm --outdir=static/dist --target=es2020 --minify --sourcemap",
-    "dev": "npm run build -- --watch",
+    "build": "esbuild web/main.ts --bundle --splitting --format=esm --target=es2020 --sourcemap --minify --outdir=static/.dist-new && node -e \"const fs=require('fs');fs.rmSync('static/dist',{recursive:true,force:true});fs.renameSync('static/.dist-new','static/dist')\"",
+    "dev": "esbuild web/main.ts --bundle --splitting --format=esm --target=es2020 --sourcemap --outdir=static/dist --watch",
     "typecheck": "tsc --noEmit",
     "check": "npm run typecheck && npm run build"
   },

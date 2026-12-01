@@ -362,7 +362,9 @@ export function renderMode(): void {
   const simple = !["smart_mode", "custom"].includes(cur ?? "");
   const showFan = simple && cur !== "mop";
   const showWater = hasModes && simple && cur !== "vacuum" && m.water_options.length > 0;
-  const showMop = hasModes && simple && cur !== "vacuum" && m.mop_options.length > 0;
+  // The route (how closely it drives) applies in every mode: Standard or Fast when vacuuming,
+  // and the deeper mop routes too when only mopping.
+  const showRoute = hasModes && simple && m.mop_options.length > 0;
   // Each setting is a label over one row of segments.
   const seg = (opts: ModeOption[], value: number | null, kind: string, label: string, ic: string, extraHide: string[] = []) =>
     `<div class="group"><div class="label" id="lbl-${kind}">${icon(ic)}${label}</div><div class="seg sub" role="group" aria-labelledby="lbl-${kind}">${opts
@@ -380,7 +382,10 @@ export function renderMode(): void {
   }
   if (showFan) html += seg(m.fan_options, fan, "fan", "Suction", "fan", ["off", "gentle"]);
   if (showWater) html += seg(m.water_options, water, "water", "Water flow", "drop", ["off"]);
-  if (showMop) html += seg(m.mop_options, mop, "mop", "Mop route", "route");
+  if (showRoute) {
+    const mopOnly = cur === "mop";
+    html += seg(m.mop_options, mop, "mop", mopOnly ? "Mop route" : "Route", "route", mopOnly ? [] : ["deep", "deep_plus"]);
+  }
   $("#mode-card").innerHTML = html;
 }
 

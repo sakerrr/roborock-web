@@ -1121,13 +1121,23 @@ input[type="time"], .field { width: 100%; height: 40px; margin-top: 4px; padding
 @keyframes bunny-hop { 0%, 70%, 100% { transform: translateY(0) scaleY(1); } 78% { transform: translateY(0) scaleY(0.85); } 86% { transform: translateY(-30%) scaleY(1.05); } 94% { transform: translateY(0) scaleY(0.92); } }
 @keyframes bunny-poof { 0% { transform: scale(1); opacity: 1; } 40% { transform: scale(1.5); opacity: 0.7; } 100% { transform: scale(2.2); opacity: 0; } }
 
-/* Christmas: lights, a tree, snow */
-.map-xmas .bulb { animation: xmas-twinkle 2.4s ease-in-out infinite; filter: drop-shadow(0 0 3px var(--glow)); }
-.map-xmas .star { animation: xmas-twinkle 1.8s ease-in-out infinite; filter: drop-shadow(0 0 4px #ffd23f); }
-.map-xmas .tree { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35)); }
-@keyframes xmas-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+/* Christmas: string lights, a tree, snow */
+.map-xmas .cable { fill: none; stroke: #173b24; stroke-linejoin: round; opacity: 0.9; }
+.map-xmas .bulb { animation: xmas-bulb 2.6s ease-in-out infinite; }
+.map-xmas .glow { animation: xmas-glow 2.6s ease-in-out infinite; }
+:root[data-theme="dark"] .map-xmas .glow { mix-blend-mode: screen; }
+@keyframes xmas-bulb { 0%, 100% { opacity: 1; } 55% { opacity: 0.72; } }
+@keyframes xmas-glow { 0%, 100% { opacity: 1; } 55% { opacity: 0.35; } }
+.map-xmas .tree { filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3)); }
+.map-xmas .needles path { fill: none; stroke: #7fdc8f; opacity: 0.35; stroke-linecap: round; }
+.map-xmas .garland { fill: none; stroke: #ffd35a; stroke-linecap: round; filter: drop-shadow(0 0 1px rgba(255, 211, 90, 0.8)); }
+.map-xmas .fairy { animation: xmas-glow 2.2s ease-in-out infinite; }
+.map-xmas .halo { animation: xmas-halo 3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes xmas-halo { 0%, 100% { opacity: 0.9; transform: scale(1); } 50% { opacity: 0.55; transform: scale(0.85); } }
 .map-snow { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; border-radius: inherit; }
-.map-snow i { position: absolute; top: -10px; border-radius: 50%; background: #fff; box-shadow: 0 0 3px rgba(140, 160, 200, 0.7); animation-name: snow-fall, snow-sway; animation-timing-function: linear, ease-in-out; animation-iteration-count: infinite, infinite; animation-direction: normal, alternate; }
+.map-snow i { position: absolute; top: -10px; border-radius: 50%; background: radial-gradient(circle, #fff 40%, rgba(255, 255, 255, 0.6) 70%, rgba(255, 255, 255, 0) 100%); animation-name: snow-fall, snow-sway; animation-timing-function: linear, ease-in-out; animation-iteration-count: infinite, infinite; animation-direction: normal, alternate; }
+.map-snow i.d2 { filter: blur(0.6px); }
+:root:not([data-theme="dark"]) .map-snow i { box-shadow: 0 0 2px rgba(120, 140, 180, 0.6); }
 @keyframes snow-fall { to { transform: translateY(110vh); } }
 @keyframes snow-sway { from { translate: -10px 0; } to { translate: 10px 0; } }
 
@@ -1139,7 +1149,7 @@ input[type="time"], .field { width: 100%; height: 40px; margin-top: 4px; padding
 .layers-pop .sw.sound::before { content: "♪"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; color: var(--accent); }
 
 @media (prefers-reduced-motion: reduce) {
-  .robot.busy .brush, .face .eye, [data-mood="sleepy"] .face::after, .bunny, .map-xmas .bulb, .map-xmas .star { animation: none; }
+  .robot.busy .brush, .face .eye, [data-mood="sleepy"] .face::after, .bunny, .map-xmas .bulb, .map-xmas .glow, .map-xmas .fairy, .map-xmas .halo { animation: none; }
   .map-snow { display: none; }
 }
 .map-candy .cane, .map-candy .cane-stripes { fill: none; stroke-linecap: round; }

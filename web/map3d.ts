@@ -9,6 +9,7 @@ import * as THREE from "three";
 import type { Box } from "./map/fit";
 import type { Layers, Pt } from "./state";
 import type { MapPayload, Mask, Point, Polyline, RestrictionType } from "./types";
+import { FunScene, type Fun3D } from "./fun3d";
 
 const WALL_H = 11; // 55 cm: low enough to see into rooms from most angles
 const FURNITURE_H = 6;
@@ -183,6 +184,7 @@ export class Map3D {
   private readonly restrictions = new THREE.Group();
   private readonly accentMat = new THREE.MeshStandardMaterial({ color: 0x4c7df0, roughness: 0.4, emissive: 0x4c7df0, emissiveIntensity: 0.25 });
   private readonly robot: THREE.Group;
+  private readonly fun: FunScene;
   private readonly dock: THREE.Group;
 
   constructor(container: HTMLElement, hooks: Map3DHooks) {
@@ -232,6 +234,8 @@ export class Map3D {
     this.robot = this.makeRobot();
     this.robot.visible = false;
     this.scene.add(this.robot);
+    this.fun = new FunScene(this.robot, { robotR: ROBOT_R, robotH: ROBOT_H, wallH: WALL_H });
+    this.scene.add(this.fun.group);
     this.dock = this.makeDock();
     this.dock.visible = false;
     this.scene.add(this.dock);
@@ -278,6 +282,13 @@ export class Map3D {
   }
 
   /* ---------- data ---------- */
+
+  /** Candies, dust bunnies and Christmas, as the 2D side worked them out. */
+  setFun(f: Fun3D | null): void {
+    if (!f) return;
+    this.fun.set(f);
+    this.requestRender();
+  }
 
   /** Called whenever the app has a new map. Cheap when only the robot moved. */
   setMap(m: MapPayload, mask: Mask, maskKey: string, homeBox: Box, floor = m.base): void {
@@ -747,6 +758,10 @@ export class Map3D {
       this.robot.rotation.y = from.a + (to.a - from.a) * ease(k);
       if (k < 1) moving = true;
       else this.robotAnim = null;
+    }
+    if (this.fun.animating && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      this.fun.tick(now, this.camera);
+      moving = true; // keep the candies turning and the lights twinkling
     }
     this.updateCamera();
     this.renderer.render(this.scene, this.camera);

@@ -12,6 +12,7 @@ import { buttonsReach, homeBox, stagePadding } from "./fit";
 import { groupObstacles, OBSTACLE_ICON } from "./layers";
 import { applyView } from "./panzoom";
 import { colourImage, planImage } from "./paint";
+import { fun3d } from "./fun";
 
 export { planImage };
 
@@ -123,6 +124,7 @@ export function sync3D(mapChanged = false): void {
   map3d.setThings(m, markers);
   map3d.setLayers(S.layers);
   map3d.setSelectionCanvas(selCanvas);
+  map3d.setFun(fun3d());
 }
 
 // Redraw what's drawn with theme colours when the theme changes (web/theme.ts).

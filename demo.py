@@ -638,6 +638,19 @@ class DemoController:
         pin_name(self.history, await self.suspects(), 0, x, y, name)
         return await self.suspects()
 
+    # Cleaning Wrapped and the Freshness replay, worked out on demand.
+    async def recap(self, days: int = 30) -> dict[str, Any]:
+        from history import recap
+
+        self._tick()
+        return await asyncio.to_thread(recap, self.history, self._rendered(), 0, days)
+
+    async def timelapse(self, days: int = 30) -> dict[str, Any]:
+        from history import timelapse
+
+        self._tick()
+        return await asyncio.to_thread(timelapse, self.history, self._rendered(), 0, days)
+
     async def settings(self) -> dict[str, Any]:
         await asyncio.sleep(0.25)
         limits = {

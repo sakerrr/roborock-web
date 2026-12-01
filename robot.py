@@ -600,6 +600,23 @@ class DeviceController:
         pin_name(self.history, await self.suspects(), self._p.status.current_map, x, y, name)
         return await self.suspects()
 
+    # Cleaning Wrapped and the Freshness replay, worked out on demand.
+    async def recap(self, days: int = 30) -> dict[str, Any]:
+        from history import recap
+
+        m = await self._history_map()
+        if m is None:
+            return {"available": False}
+        return await asyncio.to_thread(recap, self.history, m, self._p.status.current_map, days)
+
+    async def timelapse(self, days: int = 30) -> dict[str, Any]:
+        from history import timelapse
+
+        m = await self._history_map()
+        if m is None:
+            return {"available": False}
+        return await asyncio.to_thread(timelapse, self.history, m, self._p.status.current_map, days)
+
     async def _refresh_map(self) -> None:
         p = self._p
         raw = await p.map_content.rpc_channel.send_command(RoborockCommand.GET_MAP_V1)

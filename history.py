@@ -306,3 +306,199 @@ def freshness(history: History, m: RenderedMap, flag: int | None, now: float | N
         "runs": runs,
         "intervals": INTERVALS,
     }
+
+
+# ---------- Cleaning Wrapped and the day-by-day replay ----------
+
+from datetime import date, datetime, timedelta  # noqa: E402
+
+BLOCK_M2 = 0.05 * 0.05  # one 5 cm block, in m²
+
+
+def _floor_and_rooms(m: RenderedMap) -> tuple[Image.Image, dict[int, tuple[Image.Image, int]]]:
+    """The map's floor (rooms and bare floor, not walls or furniture) and each room's blocks."""
+    mask = Image.open(io.BytesIO(m.mask_png)).convert("RGBA")
+    red, green, _blue, alpha = mask.split()
+    solid = green.point(lambda v: 255 if v in (1, 2) else 0).convert("1", dither=Image.Dither.NONE)
+    known = alpha.point(lambda v: 255 if v else 0).convert("1", dither=Image.Dither.NONE)
+    floor = ImageChops.logical_and(known, ImageChops.invert(solid))
+    rooms: dict[int, tuple[Image.Image, int]] = {}
+    for rid in sorted(m.rooms):
+        room = red.point(lambda v, rid=rid: 255 if v == rid else 0).convert("1", dither=Image.Dither.NONE)
+        if total := _count(room):
+            rooms[rid] = (room, total)
+    return floor, rooms
+
+
+def _cover(r: Run, x0: int, ytop: int, w: int, h: int) -> tuple[Image.Image, Image.Image | None] | None:
+    """A run's cleaned and mopped blocks on the map's grid, or None when its path isn't known."""
+    g = r.grid
+    if g is None:
+        return None
+    clean = _place(_unpack(g.clean, g.w, g.h), g, x0, ytop, w, h)
+    mop = _place(_unpack(g.mop, g.w, g.h), g, x0, ytop, w, h) if g.mop else None
+    return clean, mop
+
+
+def _day(ts: float) -> date:
+    return datetime.fromtimestamp(ts).date()
+
+
+def _midnight(d: date) -> int:
+    return int(datetime.combine(d, datetime.min.time()).timestamp())
+
+
+def _took(r: Run) -> int:
+    return r.duration or max(0, r.end - r.begin)
+
+
+def _mopped(r: Run) -> bool:
+    return bool((r.grid and r.grid.mop) or (r.mode and "mop" in r.mode))
+
+
+def _streak(days: set[date], today: date) -> int:
+    """Days in a row with a clean, up to today (or up to yesterday: today isn't over yet)."""
+    d = today if today in days else today - timedelta(days=1)
+    n = 0
+    while d in days:
+        n += 1
+        d -= timedelta(days=1)
+    return n
+
+
+def _best_streak(days: set[date]) -> int:
+    best = 0
+    for d in days:
+        if d - timedelta(days=1) in days:
+            continue  # not the first day of its streak
+        n = 1
+        while d + timedelta(days=n) in days:
+            n += 1
+        best = max(best, n)
+    return best
+
+
+def recap(history: History, m: RenderedMap, flag: int | None, days: int = 30, now: float | None = None) -> dict[str, Any]:
+    """Cleaning Wrapped: the robot's highlights over the last `days` days (0 or less: all time).
+    Totals count every run; room counts need runs with a path on this map."""
+    now = time.time() if now is None else now
+    today = _day(now)
+    start = _midnight(today - timedelta(days=days - 1)) if days > 0 else 0
+    runs = [r for r in history.runs if start <= r.begin <= now]
+
+    area = round(sum(r.area or 0 for r in runs), 1)
+    home = round(sum(p.get("area", 0) for p in m.rooms.values()), 1)
+    weekdays = [0] * 7  # Monday first
+    hours = [0] * 24
+    for r in runs:
+        t = datetime.fromtimestamp(r.begin)
+        weekdays[t.weekday()] += 1
+        hours[t.hour] += 1
+    longest = max(runs, key=_took, default=None)
+    paced = [r for r in runs if r.area and r.area >= 3 and _took(r) >= 60]
+    fastest = min(paced, key=lambda r: _took(r) / (r.area or 1), default=None)
+
+    # How often each room was cleaned (covered half its floor) and mopped in the period.
+    x0, ytop = m.left, m.top + m.img_height - 1
+    floor, room_masks = _floor_and_rooms(m)
+    w, h = floor.size
+    counts: dict[int, dict[str, Any]] = {rid: {"id": rid, "cleans": 0, "mops": 0, "last_cleaned": None} for rid in room_masks}
+    mapped = 0
+    for r in history.runs:
+        if not (r.map_flag is None or flag is None or r.map_flag == flag) or r.begin > now:
+            continue
+        cover = _cover(r, x0, ytop, w, h)
+        if cover is None:
+            continue
+        clean, mop = cover
+        in_period = r.begin >= start
+        mapped += in_period
+        for rid, (room, total) in room_masks.items():
+            if _count(ImageChops.logical_and(room, clean)) / total < ROOM_DONE:
+                continue
+            counts[rid]["last_cleaned"] = r.end
+            if in_period:
+                counts[rid]["cleans"] += 1
+                if mop is not None and _count(ImageChops.logical_and(room, mop)) / total >= ROOM_DONE:
+                    counts[rid]["mops"] += 1
+    rooms = sorted(counts.values(), key=lambda c: (-c["cleans"], c["id"]))
+    most = rooms[0] if mapped and rooms and rooms[0]["cleans"] else None
+    # The most neglected: cleaned least, and of those the one that's waited longest.
+    least = min(rooms, key=lambda c: (c["cleans"], c["last_cleaned"] or 0, c["id"])) if mapped and len(rooms) > 1 else None
+    if least is most:
+        least = None
+
+    mopped = [r for r in runs if _mopped(r)]
+    first = min((r.begin for r in history.runs), default=None)
+    clean_days = {_day(r.begin) for r in history.runs if r.begin <= now}
+    return {
+        "available": True,
+        "days": max(days, 0),
+        "from": start or first,
+        "to": int(now),
+        "first": first,
+        "runs": len(runs),
+        "area": area,
+        "home": home,
+        "times_home": round(area / home, 1) if home else None,
+        "seconds": sum(_took(r) for r in runs),
+        "longest": {"begin": longest.begin, "duration": _took(longest), "area": longest.area} if longest else None,
+        "fastest": {"begin": fastest.begin, "pace": round(_took(fastest) / (fastest.area or 1), 1),
+                    "duration": _took(fastest), "area": fastest.area} if fastest else None,
+        "weekdays": weekdays,
+        "busiest_day": weekdays.index(max(weekdays)) if runs else None,
+        "hours": hours,
+        "rooms": rooms,
+        "most_cleaned": most,
+        "most_neglected": least,
+        "mapped": mapped,
+        "mopped": {"runs": len(mopped), "share": round(len(mopped) / len(runs), 3) if runs else 0,
+                   "area": round(sum(r.area or 0 for r in mopped), 1)},
+        "active_days": len({_day(r.begin) for r in runs}),
+        "streak": _streak(clean_days, today),
+        "recent": [today - timedelta(days=13 - i) in clean_days for i in range(14)],  # the last two weeks, oldest first
+        "best_streak": _best_streak({_day(r.begin) for r in runs}),
+    }
+
+
+def _png_url(img: Image.Image) -> str:
+    buf = io.BytesIO()
+    img.save(buf, format="PNG", optimize=True)
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+
+
+def timelapse(history: History, m: RenderedMap, flag: int | None, days: int = 30, now: float | None = None) -> dict[str, Any]:
+    """The last `days` days, a frame a day: the floor the robot cleaned that day (all its runs
+    together) as a 1-bit image on the room mask's grid, like freshness's ages, with its area."""
+    now = time.time() if now is None else now
+    days = max(1, min(int(days), 60))
+    first = _day(now) - timedelta(days=days - 1)
+    x0, ytop = m.left, m.top + m.img_height - 1
+    floor, room_masks = _floor_and_rooms(m)
+    w, h = floor.size
+    on_map = [r for r in history.runs if (r.map_flag is None or flag is None or r.map_flag == flag) and r.begin <= now]
+
+    frames = []
+    for i in range(days):
+        d = first + timedelta(days=i)
+        todays = [r for r in on_map if _day(r.begin) == d]
+        union: Image.Image | None = None
+        for r in todays:
+            cover = _cover(r, x0, ytop, w, h)
+            if cover is not None:
+                union = cover[0] if union is None else ImageChops.logical_or(union, cover[0])
+        if union is not None:
+            union = ImageChops.logical_and(union, floor)
+        blocks = _count(union) if union is not None else 0
+        frames.append({
+            "day": d.isoformat(),
+            "ts": _midnight(d),
+            "runs": len(todays),
+            "mapped": union is not None,
+            "seconds": sum(_took(r) for r in todays),
+            "area": round(blocks * BLOCK_M2, 1),
+            "rooms": [rid for rid, (room, total) in room_masks.items()
+                      if union is not None and _count(ImageChops.logical_and(room, union)) / total >= ROOM_DONE],
+            "image": _png_url(union) if union is not None and blocks else None,
+        })
+    return {"available": True, "map": m.version, "w": w, "h": h, "frames": frames}

@@ -151,6 +151,19 @@ def create_app(demo: bool) -> FastAPI:
     register_ai_routes(app, ctrl)
     register_restart_routes(app, service)
 
+    # Cleaning Wrapped, the Freshness replay and AI room names.
+    from ai import register_name_rooms
+
+    register_name_rooms(app, ctrl)
+
+    @app.get("/api/devices/{duid}/recap")
+    async def recap(duid: str, days: int = 30):
+        return await (await ctrl(duid)).recap(max(0, min(days, 3650)))
+
+    @app.get("/api/devices/{duid}/timelapse")
+    async def timelapse(duid: str, days: int = 30):
+        return await (await ctrl(duid)).timelapse(max(1, min(days, 60)))
+
     @app.get("/api/auth")
     async def auth():
         # The UI files are always served fresh, but Python changes need a restart

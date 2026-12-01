@@ -759,14 +759,15 @@ export class Map3D {
       if (k < 1) moving = true;
       else this.robotAnim = null;
     }
-    if (this.fun.animating && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      this.fun.tick(now, this.camera);
-      moving = true; // keep the candies turning and the lights twinkling
-    }
+    // Candies turning and lights twinkling don't need 60 frames a second: about 30 is plenty
+    // and easier on a laptop battery.
+    const funMoving = this.fun.animating && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (funMoving) this.fun.tick(now, this.camera);
     this.updateCamera();
     this.renderer.render(this.scene, this.camera);
     this.placeLabels();
     if (moving) this.requestRender();
+    else if (funMoving) setTimeout(() => this.requestRender(), 33);
   }
 
   private placeLabels(): void {

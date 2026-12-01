@@ -7,6 +7,8 @@
 from __future__ import annotations
 
 import argparse
+import os
+import ipaddress
 import hashlib
 import logging
 from logging.handlers import RotatingFileHandler
@@ -45,6 +47,35 @@ def ui_outdated() -> bool:
     return newest > BUNDLE.stat().st_mtime
 
 
+EXTRA_HOSTS = {h.strip().lower() for h in os.environ.get("ROBOROCK_WEB_HOSTS", "").split(",") if h.strip()}
+
+
+def _is_local(host: str) -> bool:
+    return host in ("localhost", "127.0.0.1", "::1")
+
+
+def _allowed_host(host: str) -> bool:
+    if not host or _is_local(host) or host.endswith(".local") or host in EXTRA_HOSTS:
+        return True
+    try:
+        ipaddress.ip_address(host)  # a bare address can't be a rebinding attack
+        return True
+    except ValueError:
+        return False
+
+
+def secure_data_dir(path: Path) -> None:
+    """Keep data/ private: it holds the login, the robot's local key and your home's map."""
+    path.mkdir(exist_ok=True)
+    try:
+        os.chmod(path, 0o700)
+        for f in path.iterdir():
+            if f.is_file():
+                os.chmod(f, 0o600)
+    except OSError:
+        pass
+
+
 def create_app(demo: bool) -> FastAPI:
     started_with = code_fingerprint()
     if demo:
@@ -65,6 +96,21 @@ def create_app(demo: bool) -> FastAPI:
     app = FastAPI(title="Roborock", lifespan=lifespan, docs_url=None, redoc_url=None)
     # Mostly for opening it from another device: the script and map data shrink to about a third.
     app.add_middleware(GZipMiddleware, minimum_size=2048, compresslevel=5)
+
+    @app.middleware("http")
+    async def same_site_only(request: Request, call_next):
+        # Stop other websites from reaching this server through the browser: DNS rebinding
+        # (a hostile name pointed at 127.0.0.1) and cross-site posts. Names: localhost, IP
+        # addresses, .local names and any listed in ROBOROCK_WEB_HOSTS.
+        host = (request.headers.get("host") or "").rsplit(":", 1)[0].strip("[]").lower()
+        if not _allowed_host(host):
+            return JSONResponse({"detail": "Unknown host name"}, status_code=403)
+        origin = request.headers.get("origin")
+        if origin and request.method not in ("GET", "HEAD", "OPTIONS"):
+            o = origin.split("://", 1)[-1].split("/", 1)[0].rsplit(":", 1)[0].strip("[]").lower()
+            if o != host and not (_allowed_host(o) and _is_local(o) and _is_local(host)):
+                return JSONResponse({"detail": "Cross-site request refused"}, status_code=403)
+        return await call_next(request)
 
     @app.middleware("http")
     async def revalidate_static(request: Request, call_next):
@@ -179,9 +225,10 @@ def main() -> None:
     parser.add_argument("--debug", action="store_true")
     args = parser.parse_args()
     logging.basicConfig(level=logging.DEBUG if args.debug else logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+    os.umask(0o077)  # files the app writes are readable by you only
     if not args.demo:
+        secure_data_dir(ROOT / "data")
         # Also keep a log in data/, so connection trouble can be looked into afterwards.
-        (ROOT / "data").mkdir(exist_ok=True)
         log_file = RotatingFileHandler(ROOT / "data" / "app.log", maxBytes=1_000_000, backupCount=2)
         log_file.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
         logging.getLogger().addHandler(log_file)

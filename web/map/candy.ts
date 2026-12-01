@@ -5,6 +5,7 @@
 
 import { $, esc, toast } from "../dom";
 import { S } from "../state";
+import { sfx } from "../sound";
 
 const svg = $<SVGSVGElement>("#map-candy");
 const hud = $("#candy-hud");
@@ -16,7 +17,7 @@ const LOLLY_EVERY = 17; // about one in this many is a lollipop
 const POINTS = { candy: 10, lolly: 50, room: 200 };
 const COLOURS = ["#ff5fa2", "#ffb020", "#3ddc97", "#4cc9f0", "#b388ff", "#ff7a59", "#f9e84a"];
 
-interface Candy {
+export interface Candy {
   x: number; // base px
   y: number;
   cell: number; // block index on the mask
@@ -41,7 +42,7 @@ const visible = () => S.layers.candy && !S.edit && (S.viewMode === "2d" || S.vie
 
 /* ---- where the candies go ---- */
 
-function place(): Candy[] {
+export function place(): Candy[] {
   const m = S.map!;
   const mask = S.mask!;
   const key = `${m.mask.length}:${m.mask.slice(-48)}:${m.width}`;
@@ -83,7 +84,7 @@ const DISK: number[][] = [];
 for (let dy = -REACH; dy <= REACH; dy++) for (let dx = -REACH; dx <= REACH; dx++) if (dx * dx + dy * dy <= REACH * REACH) DISK.push([dx, dy]);
 
 /** The blocks the robot's path has rolled over this run. */
-function coverage(): Uint8Array {
+export function coverage(): Uint8Array {
   const m = S.map!;
   const { w, h } = S.mask!;
   const lines = m.path ?? [];
@@ -112,7 +113,13 @@ function coverage(): Uint8Array {
 
 /* ---- drawing ---- */
 
-function candyShape(c: Candy, r: number): string {
+function candyShape(c: Candy, r: number, winter: boolean): string {
+  if (winter && !c.lolly) {
+    // A candy cane: a white crook with red stripes.
+    const d = `M0 ${r * 1.9} L0 ${-r * 0.5} A${r * 0.75} ${r * 0.75} 0 0 1 ${r * 1.5} ${-r * 0.5}`;
+    return `<path d="${d}" class="cane" stroke-width="${r * 0.62}"/>
+      <path d="${d}" class="cane-stripes" stroke-width="${r * 0.62}" stroke-dasharray="${r * 0.42} ${r * 0.42}"/>`;
+  }
   if (c.lolly) {
     return `<line x1="0" y1="0" x2="0" y2="${r * 2.8}" class="stick" stroke-width="${r * 0.38}"/>
       <circle r="${r * 1.5}" fill="${c.colour}" class="body"/>
@@ -146,22 +153,28 @@ export function renderCandy(): void {
   const fresh = shown ? [...eaten].filter((i) => !shown!.has(i)) : [];
   const live = shown !== null;
 
-  if (!shown || fresh.length || svg.dataset.layout !== layout.key) {
+  const winter = S.layers.winter;
+  if (!shown || fresh.length || svg.dataset.layout !== layout.key || svg.dataset.winter !== String(winter)) {
     svg.setAttribute("viewBox", `0 0 ${m.width} ${m.height}`);
     const r = 1.45 * m.scale;
     svg.innerHTML = candies
       .map((c, i) => {
         const state = !eaten.has(i) ? "" : fresh.includes(i) ? " pop" : " gone";
-        return `<g transform="translate(${c.x.toFixed(1)} ${c.y.toFixed(1)}) rotate(${c.turn})"><g class="candy${c.lolly ? " lolly" : ""}${state}">${candyShape(c, r)}</g></g>`;
+        return `<g transform="translate(${c.x.toFixed(1)} ${c.y.toFixed(1)}) rotate(${c.turn})"><g class="candy${c.lolly ? " lolly" : ""}${state}">${candyShape(c, r, winter)}</g></g>`;
       })
       .join("");
     svg.dataset.layout = layout.key;
+    svg.dataset.winter = String(winter);
     // Floating points over the ones just eaten (a few, so a long jump doesn't flood the map).
     for (const i of fresh.slice(0, 8)) {
       const c = candies[i];
       svg.insertAdjacentHTML("beforeend", `<text class="plus" x="${c.x}" y="${c.y - r * 2}" font-size="${r * 2.6}">+${c.lolly ? POINTS.lolly : POINTS.candy}</text>`);
     }
-    if (fresh.length) munch();
+    if (fresh.length) {
+      munch();
+      sfx(fresh.some((i) => candies[i].lolly) ? "lolly" : "crunch");
+      if (fresh.some((i) => candies[i].lolly)) document.dispatchEvent(new CustomEvent("robot-say", { detail: "Yum, a lollipop!" }));
+    }
   }
   shown = eaten;
 
@@ -176,7 +189,10 @@ export function renderCandy(): void {
   for (const [id, r] of byRoom) {
     if (r.all && r.eaten === r.all && !cleared.has(id)) {
       cleared.add(id);
-      if (live) toast(`${m.rooms.find((x) => x.id === id)?.name ?? "A room"} cleared! +${POINTS.room}`);
+      if (live) {
+        toast(`${m.rooms.find((x) => x.id === id)?.name ?? "A room"} cleared! +${POINTS.room}`);
+        sfx("cleared");
+      }
     }
   }
 

@@ -7,6 +7,7 @@ import { drawSelection, refreshMapOverlays } from "./map/core";
 import { errorHelp } from "./errors";
 import { estimateParts, homeArea, loadEstimates, remainingParts, roomsArea, zoneArea } from "./estimate";
 import { freshJobChanged } from "./freshness";
+import { robotMood } from "./map/fun";
 import { notifyEnabled, notifyProblem, notifySupported } from "./notify";
 import { loadSettings } from "./settings";
 import { S, type Pending } from "./state";
@@ -55,6 +56,7 @@ export function setStatus(st: Status): void {
   renderDock();
   $opt("#robot-marker .robot")?.classList.toggle("busy", st.phase === "cleaning");
   $opt("#robot-marker")?.classList.toggle("stuck", !!st.error);
+  robotMood();
 }
 
 export function renderSkeletons(): void {

@@ -122,6 +122,7 @@
             </div>
             <div class="map-body">
             <div class="map-stage" id="map-stage">
+              <div class="map-snow" id="map-snow" hidden></div>
               <div class="candy-hud" id="candy-hud" hidden></div>
               <div class="map-zoom" id="map-zoom">
                 <button id="layers-btn" title="What's shown on the map" aria-label="Layers"><svg class="i"><use href="#i-layers"/></svg></button>
@@ -139,7 +140,12 @@
                 <label><span class="sw carpets"></span>Carpets<input type="checkbox" data-layer="carpets"></label>
                 <label><span class="sw obstacles"><svg class="i"><use href="#i-plug"/></svg></span>Obstacles it spotted<input type="checkbox" data-layer="obstacles"></label>
                 <label><span class="sw restrictions"></span>Walls &amp; zones<input type="checkbox" data-layer="restrictions"></label>
+                <div class="pop-title">Just for fun</div>
                 <label><span class="sw candy"></span>Candy mode<input type="checkbox" data-layer="candy"></label>
+                <label><span class="sw face"></span>Robot face<input type="checkbox" data-layer="face"></label>
+                <label><span class="sw bunnies"></span>Dust bunnies<input type="checkbox" data-layer="bunnies"></label>
+                <label><span class="sw winter"></span>Christmas<input type="checkbox" data-layer="winter"></label>
+                <label><span class="sw sound"></span>Sounds<input type="checkbox" data-layer="sound"></label>
               </div>
               <div class="map3d" id="map3d" hidden></div>
               <div class="map-empty" id="map-empty"><div class="spinner"></div>Loading map…</div>
@@ -150,13 +156,15 @@
                 <svg class="map-info" id="map-info"></svg>
                 <svg class="map-shapes" id="map-shapes"></svg>
                 <svg class="map-draw" id="map-draw"></svg>
+                <svg class="map-xmas" id="map-xmas" aria-hidden="true"></svg>
+                <svg class="map-bunnies" id="map-bunnies" aria-hidden="true"></svg>
                 <svg class="map-candy" id="map-candy" aria-hidden="true"></svg>
                 <div id="map-things" class="map-things"></div>
                 <div id="map-labels"></div>
                 <div id="sus-tags" class="sus-tags"></div>
                 <button class="marker shape-delete" id="shape-delete" data-act="edit-delete" title="Delete (⌫)" aria-label="Delete" hidden><svg class="i"><use href="#i-trash"/></svg></button>
                 <div class="marker dock-marker" id="dock-marker" hidden><svg class="i"><use href="#i-bolt"/></svg></div>
-                <div class="marker" id="robot-marker" hidden><div class="robot"><span class="nose"></span></div></div>
+                <div class="marker" id="robot-marker" hidden><div class="robot"><span class="nose"></span><span class="brush"></span></div><div class="face" aria-hidden="true"><i class="eye l"></i><i class="eye r"></i><i class="mouth"></i></div><svg class="hat" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 16 L11 2.5 L17 16Z" fill="#e63946"/><rect x="1.5" y="14.5" width="17" height="4.5" rx="2.2" fill="#fff"/><circle cx="11" cy="3" r="2.6" fill="#fff"/></svg><div class="robot-bubble" id="robot-bubble" hidden></div></div>
               </div>
               <div class="fresh-tip" id="fresh-tip" hidden></div>
             </div>

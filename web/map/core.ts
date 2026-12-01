@@ -7,6 +7,7 @@ import { freshLabel, freshMapChanged } from "../freshness";
 import { renderSuspectTags, suspectsMapChanged } from "../suspects";
 import { roomCss } from "./paint";
 import { renderCandy } from "./candy";
+import { renderFun } from "./fun";
 import { pollMap } from "../session";
 import { S, type Tool } from "../state";
 import type { MapResponse, Mask, Point } from "../types";
@@ -94,6 +95,7 @@ export function refreshMapOverlays(): void {
   renderLabels();
   renderSuspectTags();
   renderCandy();
+  renderFun();
   drawSelection();
   renderDraw();
   renderMapFoot();

@@ -8,6 +8,8 @@ import type { Obstacle, ObstacleKind, Polyline } from "../types";
 import { inner, mapImg } from "./elements";
 import { planImage, sync3D } from "./views";
 import { renderCandy } from "./candy";
+import { renderFun } from "./fun";
+import { sfx } from "../sound";
 
 const infoSvg = $<SVGSVGElement>("#map-info");
 const thingsEl = $("#map-things");
@@ -86,6 +88,7 @@ export function renderThings(): void {
   carpetsImg.src = carpetImage() || "data:,";
   applyLayers();
   renderCandy();
+  renderFun();
 }
 
 /** Show or hide layers without redrawing them. */
@@ -113,6 +116,12 @@ function setLayer(key: keyof Layers, on: boolean): void {
   if (key === "candy") {
     renderCandy();
     if (on) toast("Candy mode on: the robot eats every candy it rolls over");
+  }
+  if (key === "sound" && on) sfx("hello"); // also lets the browser play sound from now on
+  if (key === "face" || key === "bunnies" || key === "winter") {
+    renderCandy(); // candy canes at Christmas
+    renderFun();
+    if (on && key === "bunnies") toast("Dust bunnies gather in rooms that are overdue. Clean them away!");
   }
   sync3D(true);
 }

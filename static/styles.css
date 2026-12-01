@@ -1060,3 +1060,88 @@ input[type="time"], .field { width: 100%; height: 40px; margin-top: 4px; padding
   .map-candy .lolly, .map-candy .plus, #robot-marker.munch .robot { animation: none; }
   .map-candy .pop { animation: none; display: none; }
 }
+
+/* ---------- the robot, redrawn: a top-down Qrevo with bumper, lidar dome and side brush ---------- */
+
+.robot { width: 30px; height: 30px; border: 0; background: radial-gradient(circle at 36% 30%, #ffffff 0%, #eef1f6 45%, #d3d9e2 100%); box-shadow: 0 0 0 2px var(--accent), 0 4px 10px rgba(0, 0, 0, 0.35), inset 0 -2px 4px rgba(0, 0, 0, 0.14); }
+.robot::before { inset: 1px; left: 1px; top: 1px; width: auto; height: auto; margin: 0; border: 3px solid transparent; border-top-color: #2c313c; border-radius: 50%; }
+.robot::after { top: 6px; width: 11px; height: 11px; margin-left: -5.5px; background: radial-gradient(circle at 38% 32%, #6b7383 0%, #2a2f39 70%); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), inset 0 0 0 1.5px rgba(255, 255, 255, 0.16); }
+.robot .nose { top: -7px; border-left-width: 4px; border-right-width: 4px; border-bottom-width: 5px; margin-left: -4px; }
+.robot .brush { position: absolute; left: -3px; top: -1px; width: 13px; height: 13px; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0 28deg, rgba(120, 128, 142, 0.9) 28deg 40deg, transparent 40deg 148deg, rgba(120, 128, 142, 0.9) 148deg 160deg, transparent 160deg 268deg, rgba(120, 128, 142, 0.9) 268deg 280deg, transparent 280deg); }
+.robot.busy .brush { animation: brush-spin 0.35s linear infinite; }
+@keyframes brush-spin { to { transform: rotate(-360deg); } }
+
+/* the face: upright over the body, whichever way the robot faces */
+#robot-marker .face, #robot-marker .hat { display: none; }
+#robot-marker.has-face .robot::after { opacity: 0; }
+#robot-marker.has-face .face { display: block; position: absolute; left: 50%; top: 50%; width: 16px; height: 12px; margin: -5px 0 0 -8px; pointer-events: none; }
+.face .eye { position: absolute; top: 1px; width: 4px; height: 5px; border-radius: 50%; background: #1d2433; animation: robot-blink 4.6s infinite; }
+.face .eye.l { left: 2px; }
+.face .eye.r { right: 2px; animation-delay: 0.04s; }
+.face .mouth { position: absolute; left: 50%; bottom: 0; width: 6px; height: 3px; margin-left: -3px; border-bottom: 1.6px solid #1d2433; border-radius: 0 0 6px 6px; }
+@keyframes robot-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+[data-mood="busy"] .face .eye { animation: robot-blink 4.6s infinite, robot-look 3s ease-in-out infinite; }
+@keyframes robot-look { 0%, 100% { translate: 0 0; } 50% { translate: 0.8px -0.5px; } }
+[data-mood="happy"] .face .eye { height: 4px; background: none; border-top: 2px solid #1d2433; border-radius: 6px 6px 0 0; animation: none; }
+[data-mood="happy"] .face .mouth { width: 8px; height: 4px; margin-left: -4px; border-bottom-width: 2px; }
+[data-mood="sleepy"] .face .eye { top: 3px; height: 1.6px; border-radius: 1px; animation: none; }
+[data-mood="sleepy"] .face .mouth { width: 3px; height: 3px; margin-left: -1.5px; border: 1.4px solid #1d2433; border-radius: 50%; }
+[data-mood="sleepy"] .face::after { content: "z"; position: absolute; right: -12px; top: -14px; font: 800 9px var(--font-map); color: var(--accent); animation: robot-z 2.4s ease-out infinite; }
+@keyframes robot-z { 0% { opacity: 0; translate: 0 4px; } 30% { opacity: 1; } 100% { opacity: 0; translate: 4px -8px; } }
+[data-mood="grumpy"] .face .eye::before { content: ""; position: absolute; top: -3px; left: -1px; width: 6px; height: 1.6px; background: #1d2433; border-radius: 1px; }
+[data-mood="grumpy"] .face .eye.l::before { transform: rotate(22deg); }
+[data-mood="grumpy"] .face .eye.r::before { transform: rotate(-22deg); }
+[data-mood="grumpy"] .face .mouth { border-bottom: 0; border-top: 1.6px solid #1d2433; border-radius: 6px 6px 0 0; }
+[data-mood="dizzy"] .face .eye { background: none; animation: robot-dizzy 1s linear infinite; }
+[data-mood="dizzy"] .face .eye::before, [data-mood="dizzy"] .face .eye::after { content: ""; position: absolute; left: 1.2px; top: -0.5px; width: 1.6px; height: 6px; background: #d03b3b; transform: rotate(45deg); }
+[data-mood="dizzy"] .face .eye::after { transform: rotate(-45deg); }
+[data-mood="dizzy"] .face .mouth { width: 4px; height: 4px; margin-left: -2px; border: 1.5px solid #1d2433; border-radius: 50%; }
+@keyframes robot-dizzy { to { transform: rotate(360deg); } }
+
+/* the speech bubble */
+.robot-bubble { position: absolute; left: 50%; bottom: calc(100% + 14px); transform: translateX(-50%); padding: 5px 10px; border-radius: 12px; background: var(--card); color: var(--text); border: 1px solid var(--card-border); box-shadow: var(--shadow-float); font: 650 12px/1.3 var(--font-map); white-space: nowrap; pointer-events: none; }
+.robot-bubble::after { content: ""; position: absolute; left: 50%; top: 100%; margin-left: -5px; border: 5px solid transparent; border-top-color: var(--card); }
+.robot-bubble.show { animation: bubble-in 0.25s cubic-bezier(0.3, 1.5, 0.6, 1); }
+#robot-marker.xmas .robot-bubble { bottom: calc(100% + 22px); }
+@keyframes bubble-in { from { opacity: 0; transform: translateX(-50%) translateY(4px) scale(0.8); } }
+
+/* Christmas: a Santa hat */
+#robot-marker.xmas .hat { display: block; position: absolute; left: 50%; top: -17px; width: 20px; height: 20px; margin-left: -6px; transform: rotate(16deg); filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35)); pointer-events: none; }
+
+/* dust bunnies */
+.map-bunnies, .map-xmas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; display: none; }
+.map-bunnies.on, .map-xmas.on { display: block; }
+.bunny { transform-box: fill-box; transform-origin: 50% 100%; animation: bunny-hop 3.2s ease-in-out infinite; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.35)); }
+.bunny .fur circle, .bunny .ear { fill: #b8b2aa; }
+:root[data-theme="dark"] .bunny .fur circle, :root[data-theme="dark"] .bunny .ear { fill: #a49e96; }
+.bunny .eye { fill: #fff; }
+.bunny .pupil { fill: #1d2433; }
+.bunny.gone { display: none; }
+.bunny.poof { animation: bunny-poof 0.6s ease-out forwards; }
+@keyframes bunny-hop { 0%, 70%, 100% { transform: translateY(0) scaleY(1); } 78% { transform: translateY(0) scaleY(0.85); } 86% { transform: translateY(-30%) scaleY(1.05); } 94% { transform: translateY(0) scaleY(0.92); } }
+@keyframes bunny-poof { 0% { transform: scale(1); opacity: 1; } 40% { transform: scale(1.5); opacity: 0.7; } 100% { transform: scale(2.2); opacity: 0; } }
+
+/* Christmas: lights, a tree, snow */
+.map-xmas .bulb { animation: xmas-twinkle 2.4s ease-in-out infinite; filter: drop-shadow(0 0 3px var(--glow)); }
+.map-xmas .star { animation: xmas-twinkle 1.8s ease-in-out infinite; filter: drop-shadow(0 0 4px #ffd23f); }
+.map-xmas .tree { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35)); }
+@keyframes xmas-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+.map-snow { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; border-radius: inherit; }
+.map-snow i { position: absolute; top: -10px; border-radius: 50%; background: #fff; box-shadow: 0 0 3px rgba(140, 160, 200, 0.7); animation-name: snow-fall, snow-sway; animation-timing-function: linear, ease-in-out; animation-iteration-count: infinite, infinite; animation-direction: normal, alternate; }
+@keyframes snow-fall { to { transform: translateY(110vh); } }
+@keyframes snow-sway { from { translate: -10px 0; } to { translate: 10px 0; } }
+
+/* the Layers menu's fun swatches */
+.layers-pop .sw.face { background: radial-gradient(circle at 35% 42%, #1d2433 0 1.6px, transparent 2px), radial-gradient(circle at 65% 42%, #1d2433 0 1.6px, transparent 2px), radial-gradient(circle, #fff 0 6px, transparent 6.5px), var(--accent-soft); }
+.layers-pop .sw.bunnies { background: radial-gradient(circle at 50% 58%, #b8b2aa 0 5px, transparent 5.5px), radial-gradient(ellipse 1.6px 3.5px at 40% 22%, #b8b2aa 98%, transparent), radial-gradient(ellipse 1.6px 3.5px at 60% 22%, #b8b2aa 98%, transparent), var(--surface); }
+.layers-pop .sw.winter { background: radial-gradient(circle at 20% 50%, #ff3b3b 0 2.2px, transparent 2.6px), radial-gradient(circle at 50% 50%, #ffd23f 0 2.2px, transparent 2.6px), radial-gradient(circle at 80% 50%, #3ddc6b 0 2.2px, transparent 2.6px), #14361f; }
+.layers-pop .sw.sound { background: var(--surface); position: relative; }
+.layers-pop .sw.sound::before { content: "♪"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; color: var(--accent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .robot.busy .brush, .face .eye, [data-mood="sleepy"] .face::after, .bunny, .map-xmas .bulb, .map-xmas .star { animation: none; }
+  .map-snow { display: none; }
+}
+.map-candy .cane, .map-candy .cane-stripes { fill: none; stroke-linecap: round; }
+.map-candy .cane { stroke: #fbfbfb; }
+.map-candy .cane-stripes { stroke: #e63946; stroke-linecap: butt; }

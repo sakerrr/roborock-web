@@ -16,6 +16,8 @@ import type { Fun3D } from "../fun3d";
 const bunniesSvg = $<SVGSVGElement>("#map-bunnies");
 const xmasSvg = $<SVGSVGElement>("#map-xmas");
 const snow = $("#map-snow");
+const cover = $<SVGSVGElement>("#map-snowcover");
+const coverLayer = cover.querySelector("g")!;
 const marker = $("#robot-marker");
 const bubble = $("#robot-bubble");
 
@@ -276,6 +278,12 @@ function renderChristmas(): void {
   xmasSvg.classList.toggle("on", on);
   snow.hidden = !S.layers.winter;
   if (!snow.childElementCount && !snow.hidden) makeSnow();
+  if (on !== cover.classList.contains("on") || (on && !settling)) settleSnow();
+  if (!on) {
+    clearTimeout(settling);
+    settling = undefined;
+    cover.classList.remove("on");
+  }
   if (!on || !m || !mask) return;
   const key = `${m.mask.length}:${m.mask.slice(-48)}:${m.width}:${m.charger?.x ?? ""}`;
   if (key === xmasKey) return;
@@ -559,6 +567,59 @@ function star(cx: number, cy: number, r: number): string {
     pts.push(`${(cx + Math.cos(a) * rr).toFixed(1)},${(cy + Math.sin(a) * rr).toFixed(1)}`);
   }
   return pts.join(" ");
+}
+
+/* -- snow that settles on the map, builds up in a flurry and slowly melts -- */
+
+let settling: ReturnType<typeof setTimeout> | undefined;
+const MAX_FLAKES = 500;
+
+function settleSnow(): void {
+  clearTimeout(settling);
+  const m = S.map;
+  const mask = S.mask;
+  const on = S.layers.winter && flat() && !!m && !!mask && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  cover.classList.toggle("on", on);
+  if (!on || !m || !mask) return;
+  cover.setAttribute("viewBox", `0 0 ${m.width} ${m.height}`);
+  if (!document.hidden && coverLayer.childElementCount < MAX_FLAKES) {
+    const spot = snowSpot();
+    if (spot) {
+      const r = (0.9 + Math.random() * 2) * m.scale;
+      const life = 50 + Math.random() * 80; // seconds before it has melted
+      const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      c.setAttribute("cx", f1(spot.x));
+      c.setAttribute("cy", f1(spot.y));
+      c.setAttribute("r", f1(r));
+      c.setAttribute("fill", "url(#xm-flake)");
+      c.style.animationDuration = `${life.toFixed(0)}s`;
+      c.addEventListener("animationend", () => c.remove());
+      coverLayer.append(c);
+    }
+  }
+  // Snowfall comes in waves: a flurry every few minutes, calmer in between.
+  const wave = 0.5 + 0.5 * Math.sin(Date.now() / 45_000);
+  settling = setTimeout(settleSnow, 140 + (1 - wave) * 700);
+}
+
+/** Where a flake lands: mostly in drifts along the walls, the rest anywhere on the floor. */
+function snowSpot(): { x: number; y: number } | null {
+  const m = S.map!;
+  const { w, h, data } = S.mask!;
+  if (Math.random() < 0.6) {
+    const loop = homeOutline();
+    if (loop.length) {
+      const [x, y] = loop[Math.floor(Math.random() * loop.length)];
+      return { x: (x + (Math.random() - 0.5) * 4) * m.scale, y: (y + (Math.random() - 0.5) * 4) * m.scale };
+    }
+  }
+  for (let i = 0; i < 12; i++) {
+    const x = Math.floor(Math.random() * w);
+    const y = Math.floor(Math.random() * h);
+    const o = (y * w + x) * 4;
+    if (data[o + 3] && data[o + 1] !== 2) return { x: (x + 0.5) * m.scale, y: (y + 0.5) * m.scale };
+  }
+  return null;
 }
 
 /** Snow in three depths: small and slow far away, bigger, softer and faster close up. */

@@ -1,6 +1,6 @@
 // The fun layers in 3D: candies (canes at Christmas) floating and turning over the floor, dust
 // bunnies hopping in overdue rooms, a string of glowing bulbs draped over the outer walls, a
-// Christmas tree with presents by the dock, and a Santa hat and eyes on the robot. Scene units
+// Santa hat and eyes on the robot. Scene units
 // are 5 cm blocks, x/z centred on the map, y up (as in map3d.ts).
 
 import * as THREE from "three";
@@ -11,7 +11,6 @@ export interface Fun3D {
   canes: boolean; // Christmas: candies are candy canes
   bunnies: { x: number; z: number; gone: boolean }[] | null;
   lights: { x: number; z: number; nx: number; nz: number }[] | null; // anchors on the outer walls, outward normals
-  tree: { x: number; z: number } | null;
   hat: boolean;
   face: boolean;
   key: string; // changes when anything but the eaten/gone flags does
@@ -68,7 +67,6 @@ export class FunScene {
   private candies: { mesh: THREE.Group; eaten: boolean; spin: number }[] = [];
   private bunnies: { g: THREE.Group; gone: boolean; phase: number }[] = [];
   private twinkles: Twinkle[] = [];
-  private star: THREE.Object3D | null = null;
   private readonly hat: THREE.Group;
   private readonly eyes: THREE.Group;
 
@@ -92,7 +90,6 @@ export class FunScene {
       if (f.candies) this.buildCandies(f.candies, f.canes);
       if (f.bunnies) this.buildBunnies(f.bunnies);
       if (f.lights) this.buildLights(f.lights);
-      if (f.tree) this.buildTree(f.tree.x, f.tree.z);
     }
     f.candies?.forEach((c, i) => this.candies[i] && (this.candies[i].eaten = c.eaten));
     f.bunnies?.forEach((b, i) => this.bunnies[i] && (this.bunnies[i].gone = b.gone));
@@ -124,7 +121,6 @@ export class FunScene {
       (w.mesh.material as THREE.MeshStandardMaterial).emissiveIntensity = w.base * (0.6 + 0.6 * k);
       w.glow.material.opacity = 0.35 + 0.55 * k;
     }
-    if (this.star) this.star.rotation.y = t * 0.8;
   }
 
   private clear(): void {
@@ -141,7 +137,6 @@ export class FunScene {
     this.candies = [];
     this.bunnies = [];
     this.twinkles = [];
-    this.star = null;
   }
 
   private sprite(color: number, size: number, opacity = 0.8): THREE.Sprite {
@@ -272,107 +267,6 @@ export class FunScene {
       this.group.add(bulb, c, glow);
       this.twinkles.push({ mesh: bulb, glow, phase: (i * 2.399) % 6.28, speed: 1.6 + ((i * 7) % 10) / 6, base: 1.4 });
     });
-  }
-
-  /* ---- the tree ---- */
-
-  private buildTree(x: number, z: number): void {
-    const g = new THREE.Group();
-    g.position.set(x, 0, z);
-    // Pot and trunk.
-    const pot = new THREE.Mesh(new THREE.CylinderGeometry(3, 2.3, 3.2, 24), mat(0xb3212b, { roughness: 0.45 }));
-    pot.position.y = 1.6;
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(3.02, 0.32, 8, 32), mat(0xf2b630, { metalness: 0.6, roughness: 0.3 }));
-    rim.rotation.x = Math.PI / 2;
-    rim.position.y = 3.15;
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1, 3, 10), mat(0x6b3f1f, { roughness: 0.9 }));
-    trunk.position.y = 4.4;
-    g.add(pot, rim, trunk);
-    // Tiers of branches, darker at the bottom, each with a dusting of snow on its hem.
-    const tiers: [number, number, number, number][] = [
-      [9.5, 8.5, 9.5, 0x1d7a3e],
-      [8, 8, 14.5, 0x21894a],
-      [6.3, 7.5, 19, 0x279a52],
-      [4.4, 6.5, 23, 0x2fae5d],
-    ];
-    const needles = (c: number) => mat(c, { roughness: 0.95, flatShading: true });
-    for (const [r, h, y, c] of tiers) {
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 11, 2), needles(c));
-      cone.position.y = y;
-      cone.rotation.y = y;
-      g.add(cone);
-      const snow = new THREE.Mesh(new THREE.TorusGeometry(r * 0.93, 0.32, 6, 22), mat(0xf6fbff, { roughness: 1 }));
-      snow.rotation.x = Math.PI / 2;
-      snow.position.y = y - h / 2 + 0.25;
-      g.add(snow);
-    }
-    // Baubles on the branches.
-    const baubleGeo = new THREE.SphereGeometry(0.75, 16, 12);
-    const colours = [0xe0242f, 0xf2b630, 0x2f6ee8, 0xd9dee6, 0xb23cc9];
-    for (let i = 0; i < 16; i++) {
-      const [r, h, y] = tiers[i % 4];
-      const up = 0.15 + ((i * 0.37) % 0.5);
-      const a = i * 2.4;
-      const rr = r * (1 - up) * 0.98;
-      const b = new THREE.Mesh(baubleGeo, mat(colours[i % colours.length], { metalness: 0.45, roughness: 0.18 }));
-      b.position.set(Math.cos(a) * rr, y - h / 2 + h * up, Math.sin(a) * rr);
-      g.add(b);
-    }
-    // Fairy lights.
-    const fairyGeo = new THREE.SphereGeometry(0.3, 8, 6);
-    for (let i = 0; i < 26; i++) {
-      const [r, h, y] = tiers[i % 4];
-      const up = 0.1 + ((i * 0.53) % 0.7);
-      const a = i * 1.9 + 0.6;
-      const rr = r * (1 - up) * 1.02;
-      const m = new THREE.Mesh(fairyGeo, new THREE.MeshStandardMaterial({ color: 0xfff1c2, emissive: 0xffd36b, emissiveIntensity: 2 }));
-      m.position.set(Math.cos(a) * rr, y - h / 2 + h * up, Math.sin(a) * rr);
-      const glow = this.sprite(0xffd36b, 2.6, 0.7);
-      glow.position.copy(m.position);
-      g.add(m, glow);
-      this.twinkles.push({ mesh: m, glow, phase: i * 1.1, speed: 2.2 + (i % 5) * 0.4, base: 2 });
-    }
-    // The star on top.
-    const shape = new THREE.Shape();
-    for (let i = 0; i < 10; i++) {
-      const a = Math.PI / 2 + (i * Math.PI) / 5;
-      const rr = i % 2 ? 0.95 : 2.2;
-      if (i) shape.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
-      else shape.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
-    }
-    const star = new THREE.Mesh(
-      new THREE.ExtrudeGeometry(shape, { depth: 0.6, bevelEnabled: true, bevelSize: 0.18, bevelThickness: 0.18, bevelSegments: 2 }),
-      new THREE.MeshStandardMaterial({ color: 0xffd23f, emissive: 0xffb700, emissiveIntensity: 0.9, metalness: 0.5, roughness: 0.25 }),
-    );
-    star.geometry.center();
-    const starHolder = new THREE.Group();
-    starHolder.position.y = 27.6;
-    starHolder.add(star, this.sprite(0xffe27a, 11, 0.85));
-    g.add(starHolder);
-    this.star = star;
-    // Presents.
-    const present = (px: number, pz: number, w: number, h: number, d: number, paper: number, ribbon: number, turn: number) => {
-      const p = new THREE.Group();
-      p.position.set(px, h / 2, pz);
-      p.rotation.y = turn;
-      const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(paper, { roughness: 0.55 }));
-      const rib = mat(ribbon, { roughness: 0.35, metalness: 0.2 });
-      const r1 = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, h + 0.06, d * 0.18), rib);
-      const r2 = new THREE.Mesh(new THREE.BoxGeometry(w * 0.18, h + 0.06, d + 0.06), rib);
-      const loop = new THREE.TorusGeometry(0.7, 0.2, 6, 14);
-      const b1 = new THREE.Mesh(loop, rib);
-      b1.position.set(-0.55, h / 2 + 0.45, 0);
-      b1.rotation.set(0, 0, 0.6);
-      const b2 = new THREE.Mesh(loop, rib);
-      b2.position.set(0.55, h / 2 + 0.45, 0);
-      b2.rotation.set(0, 0, -0.6);
-      p.add(box, r1, r2, b1, b2);
-      g.add(p);
-    };
-    present(-6.5, 4.5, 4.2, 3.2, 4.2, 0xd62839, 0xffd35a, 0.3);
-    present(5.8, 5, 3.6, 2.6, 3.6, 0x2b59c3, 0xe9eef5, -0.4);
-    present(-1, 7.2, 3, 2.2, 3, 0x1f8a44, 0xe0313b, 0.8);
-    this.group.add(g);
   }
 
   /* ---- the robot's hat and eyes ---- */

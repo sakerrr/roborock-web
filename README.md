@@ -93,7 +93,7 @@ Every view shows what the robot reports with its map. Use the **Layers** button 
 - **Walls & zones**: invisible walls, no-go, no-mop and no-carpet zones.
 - **Robot face**: the robot gets eyes and moods (busy, happy, sleepy at night, grumpy when the dock needs help, dizzy when stuck) and says a few words when something happens.
 - **Dust bunnies**: fluffy critters gather in rooms that are overdue for a clean, more the longer they wait, and go poof when the robot reaches them.
-- **Christmas**: snow over the map, twinkling lights round the home, a tree with presents by the dock, a Santa hat on the robot and candy canes in candy mode. On by itself from December to 6 January.
+- **Christmas**: snow falling and settling on the map, twinkling lights round the home, a Santa hat on the robot and candy canes in candy mode. On by itself from December to 6 January.
 - **Sounds**: little synthesized effects for all of the above (off by default).
 - **Candy mode**: a game layer. Candies are scattered over every room and the robot eats each one its path rolls over: 10 points a candy, 50 a lollipop, 200 for clearing a room, with a best score per map. Every new clean starts a fresh round.
 

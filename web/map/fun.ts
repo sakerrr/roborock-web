@@ -3,8 +3,8 @@
 //   a few words when something happens.
 // - Dust bunnies: fluffy critters gather in rooms that are overdue for a clean (from
 //   Freshness) and go poof when the robot's path reaches them.
-// - Christmas: snow falling over the map, twinkling lights round the home, a tree with
-//   presents by the dock and a Santa hat on the robot. On by itself in December.
+// - Christmas: snow falling (and settling) over the map, twinkling lights round the home
+//   and a Santa hat on the robot. On by itself in December.
 
 import { $ } from "../dom";
 import { loadFreshness } from "../freshness";
@@ -190,49 +190,6 @@ function renderBunnies(): void {
   }
 }
 
-/** Where the tree stands, in base px: a step from the dock into the home, on open floor. */
-let treeCache = { key: "", at: { x: 0, y: 0 } };
-function treeSpot(): { x: number; y: number } {
-  const m = S.map!;
-  const mask = S.mask!;
-  const key = `${m.mask.length}:${m.mask.slice(-32)}:${m.charger?.x}:${m.charger?.y}`;
-  if (treeCache.key === key) return treeCache.at;
-  const { w, h, data } = mask;
-  const floor = (x: number, y: number) => {
-    const bx = Math.round(x);
-    const by = Math.round(y);
-    if (bx < 0 || by < 0 || bx >= w || by >= h) return false;
-    const o = (by * w + bx) * 4;
-    return data[o + 3] > 0 && data[o] > 0 && data[o + 1] !== 1 && data[o + 1] !== 2;
-  };
-  let sx = 0;
-  let sy = 0;
-  let n = 0;
-  for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) if (floor(x, y)) { sx += x; sy += y; n++; }
-  const cx = n ? sx / n : w / 2;
-  const cy = n ? sy / n : h / 2;
-  const dock = m.charger ? { x: m.charger.x / m.scale, y: m.charger.y / m.scale } : { x: cx, y: cy };
-  let dx = cx - dock.x;
-  let dy = cy - dock.y;
-  const l = Math.hypot(dx, dy) || 1;
-  dx /= l;
-  dy /= l;
-  // Walk from the dock towards the middle until there's room for the tree.
-  let at = { x: cx, y: cy };
-  for (let d = 16; d < 80; d += 2) {
-    const x = dock.x + dx * d;
-    const y = dock.y + dy * d;
-    let ok = true;
-    for (let oy = -5; ok && oy <= 5; oy += 5) for (let ox = -5; ok && ox <= 5; ox += 5) ok = floor(x + ox, y + oy);
-    if (ok) {
-      at = { x, y };
-      break;
-    }
-  }
-  treeCache = { key, at: { x: at.x * m.scale, y: at.y * m.scale } };
-  return treeCache.at;
-}
-
 /* ---------------- 3D ---------------- */
 
 /** What the 3D view should show of the fun layers, in its scene units. */
@@ -250,10 +207,8 @@ export function fun3d(): Fun3D | null {
   const bl = l.bunnies && cells ? bunnies() : [];
   const bunnyList = l.bunnies && cells ? bl.map((b) => ({ ...at(b.x, b.y), gone: !!cells[b.cell] })) : null;
   const lights = l.winter ? anchorsOf(homeOutline()).map(({ p, n }) => ({ x: p[0] - W / 2, z: p[1] - H / 2, nx: n[0], nz: n[1] })) : null;
-  const spot = l.winter ? treeSpot() : null;
-  const tree = spot ? at(spot.x, spot.y) : null;
-  const key = [m.mask.length, m.mask.slice(-32), l.candy, l.bunnies, l.winter, candies?.length, bl.map((b) => b.cell).join(","), lights?.length, tree?.x].join(":");
-  return { candies, canes: l.winter, bunnies: bunnyList, lights, tree, hat: l.winter, face: l.face, key };
+  const key = [m.mask.length, m.mask.slice(-32), l.candy, l.bunnies, l.winter, candies?.length, bl.map((b) => b.cell).join(","), lights?.length].join(":");
+  return { candies, canes: l.winter, bunnies: bunnyList, lights, hat: l.winter, face: l.face, key };
 }
 
 /* ---------------- Christmas ---------------- */
@@ -288,10 +243,8 @@ function renderChristmas(): void {
   const key = `${m.mask.length}:${m.mask.slice(-48)}:${m.width}:${m.charger?.x ?? ""}`;
   if (key === xmasKey) return;
   xmasKey = key;
-  const spot = treeSpot();
   xmasSvg.setAttribute("viewBox", `0 0 ${m.width} ${m.height}`);
-  // The tree's drawing stands on its pot, so lift it by half its height to centre it on the spot.
-  xmasSvg.innerHTML = `<defs>${defs()}</defs>${stringLights(homeOutline(), m.scale)}${tree(spot.x, spot.y + 12 * m.scale, (26 * m.scale) / 60)}`;
+  xmasSvg.innerHTML = `<defs>${defs()}</defs>${stringLights(homeOutline(), m.scale)}`;
 }
 
 function defs(): string {
@@ -300,22 +253,6 @@ function defs(): string {
     <radialGradient id="xm-b${i}" cx="42%" cy="62%" r="70%"><stop offset="0" stop-color="${core}"/><stop offset=".38" stop-color="${glass}"/><stop offset="1" stop-color="${edge}"/></radialGradient>
     <radialGradient id="xm-g${i}"><stop offset="0" stop-color="${glass}" stop-opacity=".75"/><stop offset=".45" stop-color="${glass}" stop-opacity=".22"/><stop offset="1" stop-color="${glass}" stop-opacity="0"/></radialGradient>`,
   ).join("");
-  d += `
-    <linearGradient id="xm-needles" x1="0" x2="1"><stop offset="0" stop-color="#4fbf68"/><stop offset=".45" stop-color="#1f8a44"/><stop offset="1" stop-color="#0c4f27"/></linearGradient>
-    <linearGradient id="xm-pot" x1="0" x2="1"><stop offset="0" stop-color="#e2443f"/><stop offset=".55" stop-color="#b3212b"/><stop offset="1" stop-color="#7d1119"/></linearGradient>
-    <linearGradient id="xm-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a8"/><stop offset=".5" stop-color="#ffc93c"/><stop offset="1" stop-color="#d98d00"/></linearGradient>
-    <radialGradient id="xm-halo"><stop offset="0" stop-color="#fff1b0" stop-opacity=".9"/><stop offset=".35" stop-color="#ffd23f" stop-opacity=".35"/><stop offset="1" stop-color="#ffd23f" stop-opacity="0"/></radialGradient>
-    <radialGradient id="xm-fairy"><stop offset="0" stop-color="#fffbe8"/><stop offset=".3" stop-color="#ffe9a6" stop-opacity=".85"/><stop offset="1" stop-color="#ffd35a" stop-opacity="0"/></radialGradient>
-    <radialGradient id="xm-shadow"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>`;
-  for (const [id, hi, mid, lo] of [
-    ["red", "#ffb3b3", "#e0242f", "#7a0a12"],
-    ["gold", "#fff6c2", "#f2b630", "#8a5a00"],
-    ["blue", "#c7dcff", "#2f6ee8", "#0b2a7a"],
-    ["silver", "#ffffff", "#c9d1dc", "#6b7685"],
-    ["plum", "#f5c8ff", "#b23cc9", "#5a0f6b"],
-  ]) {
-    d += `<radialGradient id="xm-o-${id}" cx="35%" cy="32%" r="75%"><stop offset="0" stop-color="${hi}"/><stop offset=".45" stop-color="${mid}"/><stop offset="1" stop-color="${lo}"/></radialGradient>`;
-  }
   return d;
 }
 
@@ -460,113 +397,6 @@ function stringLights(loop: [number, number][], scale: number): string {
   }
   cable += " Z";
   return `<g class="lights"><g class="glows">${glows}</g><path class="cable" d="${cable}" stroke-width="${f1(0.42 * scale)}"/>${bulbs}</g>`;
-}
-
-/* -- the tree -- */
-
-/** A Christmas tree with presents, standing at (x, y) (the bottom of its pot), u = one unit
- *  of a 60-unit-tall drawing. */
-function tree(x: number, y: number, u: number): string {
-  const U = (v: number) => f1(v * u);
-  // Tiers from the bottom up: [top y, bottom y, half width, scallops].
-  const tiers: [number, number, number, number][] = [
-    [-30, -9, 22, 6],
-    [-40, -21, 17.5, 5],
-    [-49, -32, 13, 4],
-    [-56, -42, 8.5, 3],
-  ];
-  const tierPath = ([top, bottom, hw, n]: [number, number, number, number]) => {
-    let d = `M0 ${U(top)} Q${U(-hw * 0.28)} ${U(top + (bottom - top) * 0.5)} ${U(-hw)} ${U(bottom)}`;
-    const w = (hw * 2) / n;
-    for (let i = 0; i < n; i++) d += ` Q${U(-hw + w * (i + 0.5))} ${U(bottom + 3.2)} ${U(-hw + w * (i + 1))} ${U(bottom)}`;
-    return `${d} Q${U(hw * 0.28)} ${U(top + (bottom - top) * 0.5)} 0 ${U(top)}Z`;
-  };
-  let g = `<ellipse cx="0" cy="${U(0.6)}" rx="${U(27)}" ry="${U(5)}" fill="url(#xm-shadow)"/>`;
-  // Trunk and pot.
-  g += `<rect x="${U(-2.6)}" y="${U(-12)}" width="${U(5.2)}" height="${U(6)}" fill="#6b3f1f"/>`;
-  g += `<path d="M${U(-8)} ${U(-7.5)} L${U(8)} ${U(-7.5)} L${U(6)} 0 L${U(-6)} 0Z" fill="url(#xm-pot)"/>`;
-  g += `<rect x="${U(-8.6)}" y="${U(-8.6)}" width="${U(17.2)}" height="${U(2.4)}" rx="${U(0.8)}" fill="url(#xm-gold)"/>`;
-  // Tiers, each with the shadow of the one above on it, needle strokes and snow on the hem.
-  tiers.forEach((t, i) => {
-    const [top, bottom, hw, n] = t;
-    g += `<clipPath id="xm-t${i}"><path d="${tierPath(t)}"/></clipPath>`;
-    g += `<path d="${tierPath(t)}" fill="url(#xm-needles)"/>`;
-    let needles = "";
-    for (let k = 0; k < 26; k++) {
-      const nx = (rand(i * 31 + k, 3) * 2 - 1) * hw;
-      const ny = top + 4 + rand(k, i * 7 + 1) * (bottom - top);
-      needles += `<path d="M${U(nx - 1.6)} ${U(ny - 1.2)} L${U(nx)} ${U(ny + 0.6)} L${U(nx + 1.6)} ${U(ny - 1.2)}" />`;
-    }
-    g += `<g clip-path="url(#xm-t${i})"><g class="needles" stroke-width="${U(0.45)}">${needles}</g>`;
-    if (i < tiers.length - 1) {
-      const up = tiers[i + 1];
-      g += `<path d="${tierPath(up)}" transform="translate(0 ${U(2.6)})" fill="#062e15" opacity=".45"/>`;
-    }
-    g += `</g>`;
-    const w = (hw * 2) / n;
-    for (let k = 0; k < n; k++) {
-      g += `<ellipse cx="${U(-hw + w * (k + 0.5))}" cy="${U(bottom + 1.6)}" rx="${U(w * 0.32)}" ry="${U(0.9)}" fill="#f6fbff" opacity=".92"/>`;
-    }
-  });
-  // A garland of gold beads, swooping round.
-  for (const [ax, ay, bx, by, cy] of [
-    [-19, -16, 16, -12, -6],
-    [-14, -28, 12, -25, -20],
-    [-9, -38, 8, -36, -31],
-  ]) {
-    g += `<path class="garland" d="M${U(ax)} ${U(ay)} Q${U((ax + bx) / 2)} ${U(cy)} ${U(bx)} ${U(by)}" stroke-width="${U(1.1)}" stroke-dasharray="0.01 ${U(1.7)}"/>`;
-  }
-  // Baubles.
-  for (const [ox, oy, r, c] of [
-    [-13, -14, 2.3, "red"], [8, -16, 2.1, "gold"], [-3, -11, 1.9, "blue"], [15, -12, 1.8, "plum"],
-    [-8, -25, 2.0, "gold"], [6, -27, 2.1, "red"], [-1, -30, 1.6, "silver"],
-    [-5, -38, 1.7, "blue"], [5, -40, 1.5, "plum"], [0, -46, 1.5, "red"],
-  ] as [number, number, number, string][]) {
-    g += `<rect x="${U(ox - 0.5)}" y="${U(oy - r - 0.9)}" width="${U(1)}" height="${U(1.1)}" fill="#d9b24a"/>
-      <circle cx="${U(ox)}" cy="${U(oy)}" r="${U(r)}" fill="url(#xm-o-${c})"/>
-      <circle cx="${U(ox - r * 0.38)}" cy="${U(oy - r * 0.4)}" r="${U(r * 0.22)}" fill="#fff" opacity=".8"/>`;
-  }
-  // Fairy lights.
-  for (let k = 0; k < 18; k++) {
-    const t = tiers[k % 4];
-    const fx = (rand(k, 17) * 2 - 1) * t[2] * 0.8;
-    const fy = t[0] + 5 + rand(17, k) * (t[1] - t[0] - 3);
-    g += `<circle class="fairy" cx="${U(fx)}" cy="${U(fy)}" r="${U(1.5)}" fill="url(#xm-fairy)" style="animation-delay:${(-rand(k, 19) * 3).toFixed(2)}s"/>`;
-  }
-  // The star, with a halo.
-  g += `<circle class="halo" cx="0" cy="${U(-58)}" r="${U(9)}" fill="url(#xm-halo)"/>`;
-  g += `<polygon points="${star(0, -58 * u, 4.6 * u)}" fill="url(#xm-gold)" stroke="#b87900" stroke-width="${U(0.35)}"/>`;
-  // Presents.
-  g += present(-20, 0, 9, 7, u, "#d62839", "#ffd35a") + present(14, 0, 8, 6, u, "#2b59c3", "#e9eef5") + present(-9, 1.5, 6, 5, u, "#1f8a44", "#e0313b");
-  return `<g class="tree" transform="translate(${f1(x)} ${f1(y)})">${g}</g>`;
-}
-
-/** A wrapped present seen a little from above: front, top, ribbon and bow. */
-function present(cx: number, base: number, w: number, h: number, u: number, paper: string, ribbon: string): string {
-  const U = (v: number) => f1(v * u);
-  const x0 = cx - w / 2;
-  const top = base - h;
-  const lid = 2.2;
-  return `<g>
-    <rect x="${U(x0)}" y="${U(top)}" width="${U(w)}" height="${U(h)}" rx="${U(0.4)}" fill="${paper}"/>
-    <rect x="${U(x0)}" y="${U(top)}" width="${U(w)}" height="${U(h)}" rx="${U(0.4)}" fill="#000" opacity=".12" style="clip-path: inset(0 0 0 55%)"/>
-    <path d="M${U(x0)} ${U(top)} L${U(x0 + 1.2)} ${U(top - lid)} L${U(x0 + w + 1.2)} ${U(top - lid)} L${U(x0 + w)} ${U(top)}Z" fill="${paper}" style="filter: brightness(1.25)"/>
-    <rect x="${U(cx - 0.6)}" y="${U(top)}" width="${U(1.2)}" height="${U(h)}" fill="${ribbon}"/>
-    <path d="M${U(cx + 0.6 - 0.6)} ${U(top)} L${U(cx + 0.6 + 0.6)} ${U(top - lid)} L${U(cx + 0.6 + 1.8)} ${U(top - lid)} L${U(cx + 0.6 + 0.6)} ${U(top)}Z" fill="${ribbon}"/>
-    <ellipse cx="${U(cx - 1.6)}" cy="${U(top - lid - 0.6)}" rx="${U(1.8)}" ry="${U(1)}" fill="${ribbon}" transform="rotate(-25 ${U(cx - 1.6)} ${U(top - lid - 0.6)})"/>
-    <ellipse cx="${U(cx + 2.2)}" cy="${U(top - lid - 0.6)}" rx="${U(1.8)}" ry="${U(1)}" fill="${ribbon}" transform="rotate(25 ${U(cx + 2.2)} ${U(top - lid - 0.6)})"/>
-    <circle cx="${U(cx + 0.3)}" cy="${U(top - lid - 0.3)}" r="${U(0.75)}" fill="${ribbon}" style="filter: brightness(.85)"/>
-  </g>`;
-}
-
-function star(cx: number, cy: number, r: number): string {
-  const pts: string[] = [];
-  for (let i = 0; i < 10; i++) {
-    const a = -Math.PI / 2 + (i * Math.PI) / 5;
-    const rr = i % 2 ? r * 0.45 : r;
-    pts.push(`${(cx + Math.cos(a) * rr).toFixed(1)},${(cy + Math.sin(a) * rr).toFixed(1)}`);
-  }
-  return pts.join(" ");
 }
 
 /* -- snow that settles on the map, builds up in a flurry and slowly melts -- */

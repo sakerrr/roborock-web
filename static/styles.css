@@ -1125,7 +1125,7 @@ input[type="time"], .field { width: 100%; height: 40px; margin-top: 4px; padding
 @keyframes bunny-hop { 0%, 70%, 100% { transform: translateY(0) scaleY(1); } 78% { transform: translateY(0) scaleY(0.85); } 86% { transform: translateY(-30%) scaleY(1.05); } 94% { transform: translateY(0) scaleY(0.92); } }
 @keyframes bunny-poof { 0% { transform: scale(1); opacity: 1; } 40% { transform: scale(1.5); opacity: 0.7; } 100% { transform: scale(2.2); opacity: 0; } }
 
-/* Christmas: string lights, a tree, snow */
+/* Christmas: string lights and snow */
 .map-xmas .cable { fill: none; stroke: #173b24; stroke-linejoin: round; opacity: 0.9; }
 .map-xmas .bulb { animation: xmas-bulb 2.6s ease-in-out infinite; }
 .map-xmas .glow { animation: xmas-glow 2.6s ease-in-out infinite; }
